@@ -17,6 +17,8 @@ target_link_libraries(hello_freertos PRIVATE
   pico_multicore
   pico_async_context_freertos
   FreeRTOS-Kernel-Heap4
+  pico_sync_freertos
+  pico_extras_freertos
 )
 
 # The CYW43 is the Wifi/Bluetooth module. If the board is set to pico_w, this

@@ -37,6 +37,7 @@ if(DEFINED ENV{OPENOCD_PATH})
     set(OPENOCD_PATH $ENV{OPENOCD_PATH})
 endif()
 
+
 # ====================================================================================
 cmake_minimum_required(VERSION 3.13)
 
@@ -55,6 +56,9 @@ include(${FREERTOS_PATH}/portable/ThirdParty/GCC/RP2040/FreeRTOS_Kernel_import.c
 
 # This sets up the unity library. They don't provide a library export, so it's defined locally.
 include(unity.cmake)
+
+# This imports the pico extras library. It is used for some of the helper functions.
+include(pico_sdk_import.cmake)
 
 # This defines your project name, you can name it anything you want.
 project(myproject C CXX ASM)
