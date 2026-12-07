@@ -1,54 +1,56 @@
 /**
- * Copyright (c) 2022 Raspberry Pi (Trading) Ltd.
+ * Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #include <stdio.h>
-
-#include "FreeRTOS.h"
-#include "task.h"
-
 #include "pico/stdlib.h"
-#include "pico/multicore.h"
-#include "pico/cyw43_arch.h"
+#include "pico/sleep.h"
 
-int count = 0;
-bool on = false;
+static bool awake;
 
-#define MAIN_TASK_PRIORITY      ( tskIDLE_PRIORITY + 1UL )
-#define BLINK_TASK_PRIORITY     ( tskIDLE_PRIORITY + 2UL )
-#define MAIN_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
-#define BLINK_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
-
-void blink_task(__unused void *params) {
-    hard_assert(cyw43_arch_init() == PICO_OK);
-    while (true) {
-        cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, on);
-        if (count++ % 11) on = !on;
-        vTaskDelay(500);
-    }
+static void alarm_sleep_callback(uint alarm_id) {
+    printf("alarm woke us up\n");
+    uart_default_tx_wait_blocking();
+    awake = true;
+    hardware_alarm_set_callback(alarm_id, NULL);
+    hardware_alarm_unclaim(alarm_id);
 }
 
-void main_task(__unused void *params) {
-    xTaskCreate(blink_task, "BlinkThread",
-                BLINK_TASK_STACK_SIZE, NULL, BLINK_TASK_PRIORITY, NULL);
-    char c;
-    while(c = getchar()) {
-        if (c <= 'z' && c >= 'a') putchar(c - 32);
-        else if (c >= 'A' && c <= 'Z') putchar(c + 32);
-        else putchar(c);
-    }
-}
+int main() {
 
-int main( void )
-{
     stdio_init_all();
-    const char *rtos_name;
-    rtos_name = "FreeRTOS";
-    TaskHandle_t task;
-    xTaskCreate(main_task, "MainThread",
-                MAIN_TASK_STACK_SIZE, NULL, MAIN_TASK_PRIORITY, &task);
-    vTaskStartScheduler();
+    printf("Hello Alarm Sleep!\n");
+
+    do {
+        printf("Awake for 10 seconds\n");
+        sleep_ms(1000 * 10);
+
+        printf("Switching to XOSC\n");
+
+        // Wait for the fifo to be drained so we get reliable output
+        uart_default_tx_wait_blocking();
+
+        // Set the crystal oscillator as the dormant clock source, UART will be reconfigured from here
+        // This is only really necessary before sending the pico dormant but running from xosc while asleep saves power
+        sleep_run_from_xosc();
+        awake = false;
+
+        // Go to sleep until the alarm interrupt is generated after 10 seconds
+        printf("Sleeping for 10 seconds\n");
+        uart_default_tx_wait_blocking();
+
+        if (sleep_goto_sleep_for(10000, &alarm_sleep_callback)) {
+            // Make sure we don't wake
+            while (!awake) {
+                printf("Should be sleeping\n");
+            }
+        }
+
+        // Re-enabling clock sources and generators.
+        sleep_power_up();
+    } while(true);
+
     return 0;
 }
