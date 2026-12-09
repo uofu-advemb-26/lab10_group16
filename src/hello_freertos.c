@@ -59,6 +59,20 @@ void busy_loop(void *params) {
     }
 }
 
+void gpio_interrupt(void *params) {
+    gpio_init(GP15);
+    gpio_set_dir(GP15, GPIO_IN);
+    gpio_pull_down(GP15);
+    gpio_set_irq_enabled_with_callback(GP15, GPIO_IRQ_EDGE_RISE, true, &gpio_interrupt);
+
+    gpio_init(GP17);
+    gpio_set_dir(GP17, GPIO_OUT);
+
+    while (true) {
+        tight_loop_contents();
+    }
+}
+
 void main_task(__unused void *params) {
     xTaskCreate(blink_freertos, "BlinkThread",
                 BLINK_TASK_STACK_SIZE, NULL, BLINK_TASK_PRIORITY, NULL);
