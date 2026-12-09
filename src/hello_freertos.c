@@ -15,6 +15,7 @@
 #include "pico/multicore.h"
 #include "pico/cyw43_arch.h"
 #include "pico/sleep.h"
+#include "hardware/sync.h"
 
 int count = 0;
 bool on = false;
@@ -65,17 +66,21 @@ void busy_loop(void *params) {
     }
 }
 
-void gpio_interrupt(void *params) {
-    gpio_init(GP15);
-    gpio_set_dir(GP15, GPIO_IN);
-    gpio_pull_down(GP15);
-    gpio_set_irq_enabled_with_callback(GP15, GPIO_IRQ_EDGE_RISE, true, &gpio_interrupt);
+void gpio_callback(uint gpio, uint32_t events) {
+    gpio_xor_mask(1u << GP17);
+}
 
+void gpio_interrupt(void *params) {
     gpio_init(GP17);
     gpio_set_dir(GP17, GPIO_OUT);
 
+    gpio_init(GP15);
+    gpio_set_dir(GP15, GPIO_IN);
+    gpio_pull_down(GP15);
+    gpio_set_irq_enabled_with_callback(GP15, GPIO_IRQ_EDGE_RISE, true, gpio_callback);
+
     while (true) {
-        tight_loop_contents();
+        __wfi();
     }
 }
 
@@ -87,7 +92,7 @@ static void alarm_sleep_callback(uint alarm_id) {
     hardware_alarm_unclaim(alarm_id);
 }
 
-int hello_sleep_alarm(void *params) {
+void hello_sleep_alarm(void *params) {
 
     stdio_init_all();
     printf("Hello Alarm Sleep!\n");
@@ -121,11 +126,10 @@ int hello_sleep_alarm(void *params) {
         sleep_power_up();
     } while(true);
 
-    return 0;
 }
 
 
-int hello_dormant_gpio(void *params) {
+void hello_dormant_gpio(void *params) {
     stdio_init_all();
     printf("Hello Dormant GPIO!\n");
 
@@ -152,24 +156,25 @@ int hello_dormant_gpio(void *params) {
         sleep_ms(1000 * 10);
     }
 
-    return 0;
 }
 
 
 
 void main_task(__unused void *params) {
-    xTaskCreate(blink_freertos, "BlinkThread",
-                BLINK_TASK_STACK_SIZE, NULL, BLINK_TASK_PRIORITY, NULL);
+    //xTaskCreate(blink_freertos, "BlinkThread",BLINK_TASK_STACK_SIZE, NULL, BLINK_TASK_PRIORITY, NULL);
 }
 
 int main( void )
 {
-    stdio_init_all();
-    const char *rtos_name;
-    rtos_name = "FreeRTOS";
-    TaskHandle_t task;
-    xTaskCreate(main_task, "MainThread",
-                MAIN_TASK_STACK_SIZE, NULL, MAIN_TASK_PRIORITY, &task);
-    vTaskStartScheduler();
-    return 0;
+    // Get rid of scheduler????
+
+
+    // stdio_init_all();
+    // const char *rtos_name;
+    // rtos_name = "FreeRTOS";
+    // TaskHandle_t task;
+    // xTaskCreate(main_task, "MainThread",
+    //             MAIN_TASK_STACK_SIZE, NULL, MAIN_TASK_PRIORITY, &task);
+    // vTaskStartScheduler();
+    // return 0;
 }
