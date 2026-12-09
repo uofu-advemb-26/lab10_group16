@@ -25,6 +25,10 @@ volatile static bool awake;  //volatile because interrupt handler can change it
 #define MAIN_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
 #define BLINK_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
 
+#define GP17 17 // LED output
+#define GP15 15 // interrupt input
+#define WAKE_GPIO 10 // dormant wake pin
+
 
 void blink_sleep_ms(void *params) {
     gpio_init(GP17);
