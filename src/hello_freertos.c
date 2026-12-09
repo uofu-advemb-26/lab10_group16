@@ -21,14 +21,6 @@ bool on = false;
 #define MAIN_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
 #define BLINK_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
 
-// void blink_task(__unused void *params) {
-//     hard_assert(cyw43_arch_init() == PICO_OK);
-//     while (true) {
-//         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, on);
-//         if (count++ % 11) on = !on;
-//         vTaskDelay(500);
-//     }
-// }
 
 void blink_sleep_ms(void *params) {
     gpio_init(GP17);
@@ -42,8 +34,20 @@ void blink_sleep_ms(void *params) {
     }
 }
 
+void blink_freertos(void *params) {
+    gpio_init(GP17);
+    gpio_set_dir(GP17, GPIO_OUT);
+
+    while (true) {
+        gpio_put(GP17, on);
+        vTaskDelay(500 / portTICK_PERIOD_MS);
+        gpio_put(GP17, !on);
+        vTaskDelay(500 / portTICK_PERIOD_MS);
+    }
+}
+
 void main_task(__unused void *params) {
-    xTaskCreate(blink_task, "BlinkThread",
+    xTaskCreate(blink_freertos, "BlinkThread",
                 BLINK_TASK_STACK_SIZE, NULL, BLINK_TASK_PRIORITY, NULL);
 }
 
