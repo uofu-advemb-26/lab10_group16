@@ -166,6 +166,11 @@ void main_task(__unused void *params) {
 
 int main( void )
 {
+    blink_sleep_ms(NULL);
+
+    return 0;
+
+
     // Get rid of scheduler????
 
 
