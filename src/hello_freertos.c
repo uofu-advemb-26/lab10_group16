@@ -46,6 +46,12 @@ void blink_freertos(void *params) {
     }
 }
 
+void busy_loop(void *params) {
+    while (true) {
+        count++;
+    }
+}
+
 void main_task(__unused void *params) {
     xTaskCreate(blink_freertos, "BlinkThread",
                 BLINK_TASK_STACK_SIZE, NULL, BLINK_TASK_PRIORITY, NULL);
