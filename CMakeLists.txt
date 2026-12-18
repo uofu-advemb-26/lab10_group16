@@ -50,6 +50,9 @@ set(PICO_BOARD pico_w CACHE STRING "Board type")
 # This imports the Pico SDK (must be included before the project)
 include(${PICO_SDK_PATH}/pico_sdk_init.cmake)
 
+set(PICO_EXTRAS_PATH ${CMAKE_CURRENT_LIST_DIR}/lib/pico-extras)
+include(${PICO_EXTRAS_PATH}/external/pico_extras_import.cmake)
+
 # This imports the library configuration for FreeRTOS
 include(${FREERTOS_PATH}/portable/ThirdParty/GCC/RP2040/FreeRTOS_Kernel_import.cmake)
 
